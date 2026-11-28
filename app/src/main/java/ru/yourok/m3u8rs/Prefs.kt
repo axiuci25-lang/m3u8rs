@@ -37,6 +37,10 @@ class Prefs(ctx: Context) {
         get() = sp.getInt("animLevel", 2).coerceIn(0, 3)
         set(value) { sp.edit().putInt("animLevel", value.coerceIn(0, 3)).apply() }
 
+    var playerSpeed: Float
+        get() = sp.getFloat("playerSpeed", 1f).coerceIn(0.25f, 3f)
+        set(value) { sp.edit().putFloat("playerSpeed", value.coerceIn(0.25f, 3f)).apply() }
+
     var mergeToMp4: Boolean
         get() = sp.getBoolean("mp4", false)
         set(value) { sp.edit().putBoolean("mp4", value).apply() }

@@ -38,11 +38,21 @@
 ## 产物
 
 - APK（同一份代码，两种构建，都是 debug 签名可直接安装）：
-  - `/sdcard/Download/DSH-Go/M3U8Loader-Rust-1.5.6-精简.apk` —— release + R8（推荐，4.0MB）
+  - `/sdcard/Download/DSH-Go/M3U8Loader-Rust-1.5.7-精简.apk` —— release + R8（推荐，约 4.0MB）
   - debug 包按需再出（体积 15MB，只在要看崩溃栈时打）
-- 版本：versionCode 13 / versionName 1.5.6；包名 `ru.yourok.m3u8rs`（与原版并存，不覆盖原 app）
+- 版本：versionCode 14 / versionName 1.5.7；包名 `ru.yourok.m3u8rs`（与原版并存，不覆盖原 app）
 - 架构：arm64-v8a；`.so` 各 LOAD 段按 16KB 页对齐（Android 15+ 要求）
 
+## 1.5.7 变更（播放器补齐常用功能）
+
+1. **可拖动进度条**。自绘轨（底轨 + 已缓冲 + 已播放 + 圆点），支持点按跳转和拖拽预览；边下边看时缓冲段跟着切片下载变长，一眼能看出"能拖到哪"。
+2. **倍速 0.5x–3x**（0.5 / 0.75 / 1 / 1.25 / 1.5 / 1.75 / 2 / 2.5 / 3），档位一行平铺，选择记进 `Prefs.playerSpeed`，下次进播放页沿用。
+3. **全屏 + 横屏**。点「全屏」直接 `SCREEN_ORIENTATION_SENSOR_LANDSCAPE` + 隐藏状态栏/导航栏（`BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE`，边缘上滑可临时叫出），画面铺满；返回键先退全屏而不是直接退出播放页。控制条浮在画面上，播放中 3.5 秒无操作自动淡出，暂停/出错时常显。
+4. **手势**：单击显隐控制条、**双击播放/暂停**、左右滑拖动进度（松手才 seek，拖动时浮层显示目标时间）、**左半屏上下滑调亮度**、**右半屏上下滑调音量**（直接改 `STREAM_MUSIC`），浮层显示百分比。退出播放页会把亮度恢复成系统自动。
+5. **画面缩放三档**：适应（FIT）/ 裁剪（ZOOM，去黑边）/ 拉伸（FILL），按钮循环切换。
+6. **画中画**：`supportsPictureInPicture` + `resizeableActivity`，点「画中画」进 PiP（16:9），可以边刷别的边看。
+7. **外挂字幕**：本地文件同目录存在同名 `.srt` 时自动挂上（`SubtitleConfiguration`，SubRip），下载时内核写出的字幕文件正好同名。
+8. 顺手：`-1m / +1m` 快进档、全屏时顶部显示标题、按钮全部改成自绘胶囊（不再被 miuix `TextButton` 的最小内边距挤成两行）。
 ## 1.5.6 变更（fMP4 字节区间全链路修正 + 成品统一重封装）
 
 1. **字节区间语义修正（这次「转 MP4 失败 / 播放失败」的真凶）**。HTTP `Range: bytes=a-b` 的结束位置是**含**的，而解析器把 `EXT-X-BYTERANGE:1508000@719` 存成半开区间 `(719, 1508719)` 直接当 inclusive 发出去 —— 每片多拿 1 个字节，合并后每个 `moof`/`mdat` 盒子的偏移都被推歪，ffmpeg 读进去 0 个包，只报 `Invalid data found when processing input`，ExoPlayer 同样判容器不支持。现在统一按 inclusive 存（`(start, start + len - 1)`），`api.rs` 的 `totalBytes`、`http.rs` 的断点续传判定同步改成 `b - a + 1`。用 Apple bipbop fMP4 三片实测：修前合并文件 `moof` 落在 724（应 723），ffmpeg 读出 0 个包；修后 `Duration 00:00:18.00`、`moov` 在偏移 32、单 `mdat`，可正常拖动。
