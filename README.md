@@ -155,15 +155,21 @@ m3u8rs/
 
 ## 构建
 
-```bash
-# 1. Rust 内核（需要 clang + lld 作交叉链接器；NDK 只提供 sysroot）
-cd /root/workspace/m3u8rs && ./scripts/build-rust.sh
-#    产物自动复制到 app/src/main/jniLibs/arm64-v8a/libm3u8rs.so
+前置：Android SDK（compileSdk 36 / build-tools 36.0.0）、NDK r27+、Rust（`rustup target add aarch64-linux-android`）、Gradle 8.14。
 
-# 2. APK
-cd /root/workspace/m3u8rs && /root/gradle/gradle-8.14.3/bin/gradle :app:assembleDebug --no-daemon --max-workers=2
-#    产物 app/build/outputs/apk/debug/app-debug.apk
+```bash
+# 1. Rust 内核 → app/src/main/jniLibs/arm64-v8a/libm3u8rs.so
+./scripts/build-rust.sh
+
+# 2. APK（Release 走 R8，约 4.0MB）
+gradle :app:assembleRelease --no-daemon --max-workers=1
+#    产物 app/build/outputs/apk/release/app-release-unsigned.apk
+
+# 3.（可选）重新编译内置 ffmpeg，只要探针/解封装/封装/BSF
+./scripts/build-ffmpeg.sh
 ```
+
+`scripts/build-rust.sh` 会把 `CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER` 指向 `scripts/cc-aarch64.sh`，cc 脚本按 `$ANDROID_NDK_HOME` 找 sysroot；`scripts/cc-x86_64.sh` 是同一套逻辑的 x86_64 版本（给模拟器用）。
 
 本机（aarch64 Ubuntu proot）的特殊处理：
 
