@@ -1,0 +1,30 @@
+# Gradle / Android
+.gradle/
+.kotlin/
+build/
+app/build/
+local.properties
+*.iml
+.idea/
+.externalNativeBuild/
+.cxx/
+captures/
+
+# Rust
+target/
+core/target/
+
+# 构建环境与日志（不入库）
+build-env/
+build-logs/
+*.log
+
+# 产物与签名
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# 系统
+.DS_Store
+Thumbs.db
